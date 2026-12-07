@@ -1,6 +1,9 @@
 [build]
   publish = "."
 
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "OWNER_EMAIL"
+
 [functions]
   directory = "netlify/functions"
 
