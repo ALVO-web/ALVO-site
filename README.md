@@ -19,6 +19,7 @@ on the server, so customers cannot change them.
 5. Deploy, place a test order, and check your inbox and WhatsApp.
 
 ## Good to know
+- `OWNER_EMAIL` is also the public contact address shown on the site, so Netlify skips only that key during secrets scanning. Keep private credentials out of the site files.
 - Preview the confirmation page any time at your-site-address/#order-demo (sample data).
 - Email is the dependable channel. WhatsApp has rules: the sandbox only messages numbers that joined it, and the join lasts 72 hours before you must re-join. For permanent WhatsApp alerts, register a WhatsApp sender in Twilio and get a message template approved, then change the function to send the template.
 - If one service fails the other still delivers. If both fail, the customer is offered a WhatsApp link so no order is lost.
