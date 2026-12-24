@@ -2,6 +2,7 @@ const CATALOG = require("./catalog.json");
 const COUNTRIES = ["Jordan", "Saudi Arabia", "Egypt", "Iraq", "United Arab Emirates", "Kuwait"];
 const PREORDER_DISCOUNT = 0.2;
 const PREORDER_MIN_PRICE = 40;
+const OWNER_EMAIL = "alvogear@gmail.com";
 const json = (status, body) => ({ statusCode: status, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const clean = (v, max = 200) => String(v ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, max);
 const money = (x) => x.toFixed(2) + " JOD";
@@ -54,11 +55,11 @@ exports.handler = async (event) => {
 
   const e = process.env;
   const tasks = [];
-  if (e.RESEND_API_KEY && e.OWNER_EMAIL) {
+  if (e.RESEND_API_KEY) {
     tasks.push(fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${e.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: e.FROM_EMAIL || "ALVO Orders <onboarding@resend.dev>", to: [e.OWNER_EMAIL], reply_to: o.email, subject: `${pre ? "PREORDER" : "New order"} #${id} - ${money(total)}`, text }),
+      body: JSON.stringify({ from: e.FROM_EMAIL || "ALVO Orders <onboarding@resend.dev>", to: [OWNER_EMAIL], reply_to: o.email, subject: `${pre ? "PREORDER" : "New order"} #${id} - ${money(total)}`, text }),
     }).then(check("email")));
   }
   if (e.TWILIO_ACCOUNT_SID && e.TWILIO_AUTH_TOKEN && e.TWILIO_WHATSAPP_FROM) {
