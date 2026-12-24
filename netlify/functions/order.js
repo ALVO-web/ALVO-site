@@ -1,6 +1,7 @@
 const CATALOG = require("./catalog.json");
 const COUNTRIES = ["Jordan", "Saudi Arabia", "Egypt", "Iraq", "United Arab Emirates", "Kuwait"];
 const PREORDER_DISCOUNT = 0.2;
+const PREORDER_MIN_PRICE = 40;
 const json = (status, body) => ({ statusCode: status, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const clean = (v, max = 200) => String(v ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, max);
 const money = (x) => x.toFixed(2) + " JOD";
@@ -24,15 +25,17 @@ exports.handler = async (event) => {
 
   // Prices come from the server catalog, never from the browser.
   let subtotal = 0;
+  let eligible = 0;
   const lines = [];
   for (const it of b.items) {
     const q = Math.floor(Number(it.qty));
     if (!Object.prototype.hasOwnProperty.call(CATALOG, it.name) || !(q >= 1 && q <= 500)) return json(400, { error: "Invalid item in order" });
     subtotal += CATALOG[it.name] * q;
+    if (CATALOG[it.name] >= PREORDER_MIN_PRICE) eligible += CATALOG[it.name] * q;
     lines.push(`${q} x ${it.name} (${money(CATALOG[it.name])} each)`);
   }
   subtotal = round2(subtotal);
-  const discount = pre ? round2(subtotal * PREORDER_DISCOUNT) : 0;
+  const discount = pre ? round2(eligible * PREORDER_DISCOUNT) : 0;
   const fee = o.country === "Jordan" ? (o.city === "Aqaba" ? 0 : 3) : 20;
   const total = round2(subtotal - discount + fee);
   const id = Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).slice(2, 4).toUpperCase();
@@ -40,12 +43,12 @@ exports.handler = async (event) => {
 
   const text = [
     `${pre ? "NEW PREORDER" : "New order"} #${id}`,
-    pre ? `READY AROUND: ${ready} (2 weeks). 20% preorder discount applied.` : "In stock: ships now.", "",
+    pre ? `READY AROUND: ${ready} (2 weeks). ${discount ? "20% preorder discount applied to items 40 JOD and above." : "No discount: no items priced 40 JOD or above."}` : "In stock: ships now.", "",
     `Name: ${o.name}`, `Email: ${o.email}`, `Phone: ${o.phone}`,
     `Delivery to: ${o.city}, ${o.country}`, `Address: ${o.addr}`, `Payment: ${o.pay}`, "",
     "Items:", ...lines, "",
     `Items total: ${money(subtotal)}`,
-    ...(pre ? [`Preorder discount (20%): -${money(discount)}`] : []),
+    ...(discount ? [`Preorder discount (20%): -${money(discount)}`] : []),
     `Delivery: ${fee === 0 ? "Free" : money(fee)}`, `TOTAL: ${money(total)}`,
   ].join("\n");
 
