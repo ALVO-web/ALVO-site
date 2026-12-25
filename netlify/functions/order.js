@@ -3,6 +3,10 @@ const COUNTRIES = ["Jordan", "Saudi Arabia", "Egypt", "Iraq", "United Arab Emira
 const PREORDER_DISCOUNT = 0.2;
 const PREORDER_MIN_PRICE = 40;
 const OWNER_EMAIL = "alvogear@gmail.com";
+// WhatsApp settings ship only inside the function bundle, never in the public repo,
+// and a missing file must not break orders.
+let wa = {};
+try { wa = JSON.parse(require("fs").readFileSync(`${__dirname}/wa.json`, "utf8")); } catch {}
 const json = (status, body) => ({ statusCode: status, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const clean = (v, max = 200) => String(v ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, max);
 const money = (x) => x.toFixed(2) + " JOD";
@@ -74,6 +78,23 @@ exports.handler = async (event) => {
       method: "POST",
       headers: { Authorization: "Basic " + Buffer.from(`${e.TWILIO_ACCOUNT_SID}:${e.TWILIO_AUTH_TOKEN}`).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ From: `whatsapp:${e.TWILIO_WHATSAPP_FROM}`, To: `whatsapp:${e.OWNER_WHATSAPP || "+962797137448"}`, Body: text }),
+    }).then(check("whatsapp")));
+  }
+
+  if (wa.idInstance && wa.token && wa.phone) {
+    const msg = [
+      `${pre ? "New preorder" : "New order"} #${id}`,
+      `${o.name} (${o.phone})`,
+      `${o.city}, ${o.country}`,
+      o.addr,
+      o.pay,
+      ...lines,
+      `TOTAL ${money(total)}`,
+    ].join("\n").slice(0, 900);
+    tasks.push(fetch(`https://api.green-api.com/waInstance${wa.idInstance}/sendMessage/${wa.token}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chatId: `${wa.phone}@c.us`, message: msg }),
     }).then(check("whatsapp")));
   }
 
