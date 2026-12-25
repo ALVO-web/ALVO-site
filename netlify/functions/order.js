@@ -56,11 +56,18 @@ exports.handler = async (event) => {
   const e = process.env;
   const tasks = [];
   if (e.RESEND_API_KEY) {
-    tasks.push(fetch("https://api.resend.com/emails", {
+    const send = (to) => fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${e.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: e.FROM_EMAIL || "ALVO Orders <onboarding@resend.dev>", to: [OWNER_EMAIL], reply_to: o.email, subject: `${pre ? "PREORDER" : "New order"} #${id} - ${money(total)}`, text }),
-    }).then(check("email")));
+      body: JSON.stringify({ from: e.FROM_EMAIL || "ALVO Orders <onboarding@resend.dev>", to: [to], reply_to: o.email, subject: `${pre ? "PREORDER" : "New order"} #${id} - ${money(total)}`, text }),
+    }).then(check("email"));
+    // Resend's testing sender only accepts the Resend account's own address, so
+    // fall back to OWNER_EMAIL until a domain is verified for the shop address.
+    tasks.push(send(OWNER_EMAIL).catch((err) => {
+      if (!e.OWNER_EMAIL || e.OWNER_EMAIL === OWNER_EMAIL) throw err;
+      console.error(err.message);
+      return send(e.OWNER_EMAIL);
+    }));
   }
   if (e.TWILIO_ACCOUNT_SID && e.TWILIO_AUTH_TOKEN && e.TWILIO_WHATSAPP_FROM) {
     tasks.push(fetch(`https://api.twilio.com/2010-04-01/Accounts/${e.TWILIO_ACCOUNT_SID}/Messages.json`, {
